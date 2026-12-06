@@ -6,7 +6,7 @@ on:
   push:
     paths:
       - 'rt-zene.zip'
-      - '.github/workflows/build.yml'
+      - '.github/workflows/Build.yml'
 
 jobs:
   build:
@@ -36,6 +36,18 @@ jobs:
           fi
           echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
 
+      - name: Generate debug keystore
+        run: |
+          keytool -genkeypair -v \
+            -keystore "$PROJECT_DIR/debug.keystore" \
+            -storepass android \
+            -alias androiddebugkey \
+            -keypass android \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
+
       - name: Build APK
         run: |
           cd "$PROJECT_DIR"
@@ -51,4 +63,3 @@ jobs:
         with:
           name: Muzzy-Optimizer-APK
           path: source/**/app/build/outputs/apk/debug/*.apk
-          
