@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - 'rt-zene.zip'
+      - 'tools/patch_source.py'
       - '.github/workflows/Build.yml'
 
 permissions:
@@ -18,7 +19,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Verify source archive
+      - name: Verify original source archive
         run: unzip -t rt-zene.zip
 
       - name: Setup Java
@@ -33,6 +34,7 @@ jobs:
       - name: Extract project
         shell: bash
         run: |
+          set -euo pipefail
           mkdir -p source
           unzip -q rt-zene.zip -d source
           PROJECT_DIR=$(find source -type f \( -name settings.gradle -o -name settings.gradle.kts \) -printf '%h\n' | head -n 1)
@@ -41,6 +43,9 @@ jobs:
             exit 1
           fi
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+
+      - name: Apply Muzzy Optimizer fixes
+        run: python3 tools/patch_source.py "$PROJECT_DIR"
 
       - name: Generate debug keystore
         run: |
@@ -57,12 +62,8 @@ jobs:
       - name: Build APK
         run: |
           cd "$PROJECT_DIR"
-          if [ -f gradlew ]; then
-            chmod +x gradlew
-            ./gradlew --no-daemon :app:assembleDebug
-          else
-            gradle --no-daemon :app:assembleDebug
-          fi
+          chmod +x gradlew
+          ./gradlew --no-daemon :app:assembleDebug
 
       - name: Prepare deliverables
         shell: bash
@@ -75,7 +76,11 @@ jobs:
             exit 1
           fi
           cp "$APK" dist/Muzzy-Optimizer-debug.apk
-          cp rt-zene.zip dist/Muzzy-Optimizer-Source.zip
+          cd "$PROJECT_DIR"
+          zip -qr "$GITHUB_WORKSPACE/dist/Muzzy-Optimizer-Source.zip" . \
+            -x "./.gradle/*" "*/.gradle/*" "*/build/*" "./debug.keystore"
+          cd "$GITHUB_WORKSPACE"
+          unzip -t dist/Muzzy-Optimizer-Source.zip
           sha256sum dist/*
 
       - name: Upload APK
@@ -85,7 +90,7 @@ jobs:
           path: dist/Muzzy-Optimizer-debug.apk
           if-no-files-found: error
 
-      - name: Upload source ZIP
+      - name: Upload rebuilt source ZIP
         uses: actions/upload-artifact@v4
         with:
           name: Muzzy-Optimizer-Source-ZIP
