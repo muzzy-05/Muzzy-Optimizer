@@ -1,4 +1,3 @@
-
 name: Build Muzzy Optimizer APK
 
 on:
@@ -8,6 +7,9 @@ on:
       - 'rt-zene.zip'
       - '.github/workflows/Build.yml'
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -15,6 +17,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Verify source archive
+        run: unzip -t rt-zene.zip
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -26,15 +31,16 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Extract project
+        shell: bash
         run: |
-          mkdir source
+          mkdir -p source
           unzip -q rt-zene.zip -d source
           PROJECT_DIR=$(find source -type f \( -name settings.gradle -o -name settings.gradle.kts \) -printf '%h\n' | head -n 1)
           if [ -z "$PROJECT_DIR" ]; then
             echo "Android project settings file not found"
             exit 1
           fi
-          echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
       - name: Generate debug keystore
         run: |
@@ -53,13 +59,35 @@ jobs:
           cd "$PROJECT_DIR"
           if [ -f gradlew ]; then
             chmod +x gradlew
-            ./gradlew :app:assembleDebug
+            ./gradlew --no-daemon :app:assembleDebug
           else
-            gradle :app:assembleDebug
+            gradle --no-daemon :app:assembleDebug
           fi
+
+      - name: Prepare deliverables
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          APK=$(find "$PROJECT_DIR/app/build/outputs/apk/debug" -maxdepth 1 -type f -name '*.apk' -print -quit)
+          if [ -z "$APK" ]; then
+            echo "APK output was not created"
+            exit 1
+          fi
+          cp "$APK" dist/Muzzy-Optimizer-debug.apk
+          cp rt-zene.zip dist/Muzzy-Optimizer-Source.zip
+          sha256sum dist/*
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Muzzy-Optimizer-APK
-          path: source/**/app/build/outputs/apk/debug/*.apk
+          path: dist/Muzzy-Optimizer-debug.apk
+          if-no-files-found: error
+
+      - name: Upload source ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: Muzzy-Optimizer-Source-ZIP
+          path: dist/Muzzy-Optimizer-Source.zip
+          if-no-files-found: error
