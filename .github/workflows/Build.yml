@@ -7,6 +7,7 @@ on:
       - 'rt-zene.zip'
       - 'tools/patch_source.py'
       - '.github/workflows/Build.yml'
+      - 'app-v2/**'
 
 permissions:
   contents: read
@@ -96,3 +97,39 @@ jobs:
           name: Muzzy-Optimizer-Source-ZIP
           path: dist/Muzzy-Optimizer-Source.zip
           if-no-files-found: error
+
+  build-ultimate:
+    if: contains(github.event.head_commit.message, 'Ultimate') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-35 build-tools;35.0.0'
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build independent Ultimate app
+        working-directory: app-v2
+        run: gradle --no-daemon :app:assembleDebug
+      - name: Package APK and source
+        run: |
+          mkdir -p dist-ultimate
+          cp app-v2/app/build/outputs/apk/debug/app-debug.apk dist-ultimate/Muzzy-Optimizer-Ultimate.apk
+          zip -qr dist-ultimate/Muzzy-Optimizer-Ultimate-Source.zip app-v2
+          unzip -t dist-ultimate/Muzzy-Optimizer-Ultimate-Source.zip
+      - name: Upload Ultimate deliverables
+        uses: actions/upload-artifact@v4
+        with:
+          name: Muzzy-Optimizer-Ultimate
+          path: dist-ultimate/*
+          if-no-files-found: error
+          retention-days: 90
