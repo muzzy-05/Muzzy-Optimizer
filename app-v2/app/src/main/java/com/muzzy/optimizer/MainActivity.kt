@@ -35,8 +35,34 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Shizuku.addRequestPermissionResultListener(permissionListener)
+        if (isExpired()) {
+            showExpiredScreen()
+            return
+        }
         buildUi()
         refreshStatus()
+    }
+
+    private fun isExpired(): Boolean {
+        val now = java.util.Calendar.getInstance()
+        val expiry = java.util.Calendar.getInstance().apply {
+            set(2027, java.util.Calendar.JUNE, 1, 23, 59, 59)
+            set(java.util.Calendar.MILLISECOND, 999)
+        }
+        return now.after(expiry)
+    }
+
+    private fun showExpiredScreen() {
+        val page = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(28, 32, 28, 32)
+            setBackgroundColor(Color.rgb(12, 13, 24))
+        }
+        page.addView(text("MUZZY OPTIMIZER 1.0", 24, Color.WHITE, true))
+        page.addView(text("This version expired on 1 June 2027.", 16, Color.LTGRAY, true))
+        page.addView(text("Install Muzzy Optimizer 2.0 when its official release is available. This app does not update itself.", 13, Color.GRAY, false))
+        setContentView(page)
     }
 
     override fun onDestroy() {
