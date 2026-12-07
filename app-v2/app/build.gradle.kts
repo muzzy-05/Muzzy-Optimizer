@@ -1,0 +1,19 @@
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+}
+android {
+    namespace = "com.muzzy.optimizer"
+    compileSdk = 35
+    defaultConfig {
+        applicationId = "com.muzzy.optimizer"
+        minSdk = 23
+        targetSdk = 28
+        versionCode = 1
+        versionName = "1.0.0"
+    }
+}
+dependencies {
+    implementation("rikka.shizuku:api:13.1.5")
+    implementation("rikka.shizuku:provider:13.1.5")
+}
