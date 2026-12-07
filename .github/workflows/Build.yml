@@ -99,7 +99,6 @@ jobs:
           if-no-files-found: error
 
   build-ultimate:
-    if: contains(github.event.head_commit.message, 'Ultimate') || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
