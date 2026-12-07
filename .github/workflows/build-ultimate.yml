@@ -1,0 +1,46 @@
+name: Build Muzzy Optimizer Ultimate
+on:
+  push:
+    branches: [main]
+    paths:
+      - "app-v2/**"
+      - ".github/workflows/build-ultimate.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Install Android platform
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Build debug APK
+        working-directory: app-v2
+        run: gradle --no-daemon :app:assembleDebug
+      - name: Package source
+        run: |
+          zip -qr Muzzy-Optimizer-Ultimate-Source.zip app-v2
+          mkdir -p release
+          cp app-v2/app/build/outputs/apk/debug/app-debug.apk release/Muzzy-Optimizer-Ultimate.apk
+          cp Muzzy-Optimizer-Ultimate-Source.zip release/
+      - name: Upload APK and source ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: Muzzy-Optimizer-Ultimate
+          path: release/*
+          if-no-files-found: error
+          retention-days: 90
