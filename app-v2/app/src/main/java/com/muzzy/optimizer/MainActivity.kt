@@ -11,6 +11,7 @@ import android.widget.*
 import android.graphics.Color
 import android.graphics.Typeface
 import android.content.Context
+import android.content.pm.PackageManager
 import android.view.Display
 import rikka.shizuku.Shizuku
 import java.io.File
